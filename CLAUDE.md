@@ -6,7 +6,7 @@ iPhone app 跟实时语音模型（千问 / Grok；OpenAI、Gemini、MOSS 2026-1
 
 | 部件 | 路径 | 跑在哪 | 常驻方式 |
 |---|---|---|---|
-| `rex-voiced` Mac 服务 | `cmd/rex-voiced` + `internal/*` | 这台 Mac mini | launchd（`scripts/`） |
+| `rex-voiced` Mac 服务 | `cmd/rex-voiced` + `internal/*` | 这台 Mac mini | launchd（`rex-voiced install` 写 LaunchAgent `com.maruiao.rex-voiced`） |
 | `rex-voice-relay` 中继 | `cmd/rex-voice-relay` | ccs-maruiao（`r.maruiao.top` 那台），nginx `r.maruiao.top/_voice/` 后面 | systemd |
 | iOS app | `ios/RexVoice` | iPhone，TestFlight 分发 | — |
 
@@ -14,25 +14,25 @@ iPhone app 跟实时语音模型（千问 / Grok；OpenAI、Gemini、MOSS 2026-1
 
 ## 规矩
 
-- Go 1.27，只用标准库 + `golang.org/x/*`，唯一例外 `rsc.io/qr`（终端二维码，纯 Go 无依赖，2026-11-01 定）（WebSocket 用 `golang.org/x/net/websocket`，2026-11-01 定：只转发二进制帧、不需要 ping 控制，够用且在 x/* 范围内；模块路径 `github.com/yang1997434/rex-voice`）。`gofmt -l . && go vet ./... && go test ./...` 是门禁。
-- Swift 6 / SwiftUI，iOS 26 起（`project.yml` deploymentTarget，2026-11-02 按代码改正，原来写 18），只用系统框架（AVAudioEngine、CryptoKit、VisionKit 扫码、Network）。不引第三方包，不用 WebRTC。构建用 `xcodebuild`，没有 Xcode GUI。
+- Go 1.27，模块 `github.com/yang1997434/rex-voice`。只用标准库 + `golang.org/x/*`，唯一例外 `rsc.io/qr`（终端二维码，纯 Go 无依赖）；WebSocket 用 `golang.org/x/net/websocket`（只转发二进制帧、不需要 ping 控制）。两条都是 2026-11-01 定。门禁：`gofmt -l . && go vet ./... && go test ./...`。
+- Swift 6 / SwiftUI，iOS 26 起（`project.yml` 的 deploymentTarget），只用系统框架（AVAudioEngine、CryptoKit、VisionKit 扫码、Network）。不引第三方包，不用 WebRTC。构建用 `xcodebuild`，没有 Xcode GUI。
 - `~/data/archive/claude-terminal-20261029` 里的旧 iOS 项目是无许可的私有 fork：**代码一行不抄**，只参考发版做法（见 `docs/plan-2026-11-01.md`「Context」）。
 - 工具层（`internal/tools`）是注册表，加新能力（AppleScript、computer-use）只加一组、不改调用方。
-- 语音发指令的闸（2026-11-02 用户定）：发往 **shell 窗格**的文字含「生产 / 部署 / 上线 / 发布 / 回滚 / 迁移 / rm -rf / git push / sudo」直接拒；发往 **Claude 窗格**的一律放行，靠提示词「逐字复述 → 用户确认」（往 shell 窗格发普通命令不复述、直接发，2026-11-02 用户定），部署照常由那个 Claude 按全局「授权」一节判断和确认（语音说「部署 geo 生产」等于用户在那个会话里打了这句；2026-11-08 起没有 prod-guard 钩子）。关窗格 / 关会话也要先复述确认，在跑的窗格不带 force 不关。
+- 语音发指令的闸（2026-11-02 用户定）：发往 **shell 窗格**的文字含「生产 / 部署 / 上线 / 发布 / 回滚 / 迁移 / rm -rf / git push / sudo」直接拒；发往 **Claude 窗格**的一律放行，靠提示词「逐字复述 → 用户确认」（往 shell 窗格发普通命令不复述、直接发，2026-11-02 用户定），部署照常由那个 Claude 按全局「授权」一节判断和确认（语音说「部署 geo 生产」等于用户在那个会话里打了这句）。关窗格 / 关会话也要先复述确认，在跑的窗格不带 force 不关。
 - 每次 TestFlight 上传写进 `docs/releases.md`：版本、build 号、commit、改了什么。
 - 供应商只有千问和 Grok（0.3.7 起，2026-11-03 用户定）：`internal/voice/{openai,gemini,moss}` 留着（`internal/call` 的测试用 openai 假服务器），`serve.go` 不注册、iOS 枚举里没有；要加回来就补一行 blank import 和一个 case。MOSS 的坑（半个工具回路、没文字输入）记在协议 4.5。
 
 ## 部署
 
-- **中继（ccs-maruiao）**：改生产，先按全局「授权」一节判断和确认（用户明说就做，推断出来的先一句话确认）。步骤：本机 `GOOS=linux GOARCH=amd64 go build` → `scp` 到 `/opt/rex-voice/` → `systemctl restart rex-voice-relay` → `curl -A rex-voice-check https://r.maruiao.top/_voice/healthz`（不带 UA 会被该站的反爬 403）。中继以 systemd `DynamicUser` 跑、只听 `127.0.0.1:8790`。nginx 片段在 `scripts/nginx-voice.conf`，改 nginx 前先备份原文件。按总纲「部署分档」走：只换二进制算热修档。APNs（2026-11-02 上线）：`/etc/rex-voice/relay.env`（APNS_KEY_PATH=/run/credentials/rex-voice-relay.service/apns.p8、APNS_KEY_ID、APNS_TEAM_ID）+ `/etc/rex-voice/AuthKey.p8`（root 0600，key 来自 flow-cred `APNS_KEY_PATH`）+ drop-in `rex-voice-relay.service.d/apns.conf` 写 `LoadCredential=apns.p8:/etc/rex-voice/AuthKey.p8`；unit 备份在 `/etc/rex-voice/backups/`。重启后 journal 要有 `apns push enabled`，推一条要看到 `push ok`。
+- **中继（ccs-maruiao）**：改生产，按全局「授权」一节判断和确认；按总纲「部署分档」走，只换二进制算热修档。步骤是 `scripts/deploy-relay.sh`：交叉编译 → `scp` 到 `/opt/rex-voice/` → `systemctl restart rex-voice-relay` → `curl -A rex-voice-check https://r.maruiao.top/_voice/healthz`（不带 UA 会被该站的反爬 403）；unit 只在机上没有时才拷，改了 unit 要手动拷再 daemon-reload。中继以 systemd `DynamicUser` 跑、只听 `127.0.0.1:8790`。nginx 片段在 `scripts/nginx-voice.conf`，脚本不碰 nginx，改前先备份原文件。APNs（2026-11-02 上线）：`/etc/rex-voice/relay.env`（APNS_KEY_PATH=/run/credentials/rex-voice-relay.service/apns.p8、APNS_KEY_ID、APNS_TEAM_ID）+ `/etc/rex-voice/AuthKey.p8`（root 0600，key 来自 flow-cred `APNS_KEY_PATH`）+ drop-in `rex-voice-relay.service.d/apns.conf` 写 `LoadCredential=apns.p8:/etc/rex-voice/AuthKey.p8`；unit 备份在 `/etc/rex-voice/backups/`。重启后 journal 要有 `apns push enabled`，推一条要看到 `push ok`。
 - **Mac 服务**：`rex-voiced setup` → `pair` → `install`（`uninstall` 卸），本机、可随时回退，不算生产。对外分发包用 `scripts/release-mac.sh <版本>`（签名 + 公证），装法见 `README.md`。
 - **iOS**：`scripts/build-ios.sh <版本>`，用 ASC Admin key（`flow-cred ASC_ADMIN_KEY_ID / ASC_ISSUER_ID / ASC_ADMIN_KEY_PATH`），team `KAA6GJ59XS`，bundle id `com.maruiao.rexvoice`。发前先 `security unlock-keychain`，否则 archive 会卡死在签名。
 
 ## E2E 入口
 
-还没有自动化的。真机验证靠 TestFlight 装到用户手机上，由用户按 `docs/plan-2026-11-01.md`「验收」和下面的清单逐条试；Mac 侧有文字模式 CLI（`rex-voiced chat`）可不用手机验证工具闭环，`rex-voiced serve -echo` 可不花 OpenAI 钱验证手机音频来回。
+还没有自动化的。真机验证靠 TestFlight 装到用户手机上，由用户按 `docs/plan-2026-11-01.md`「验收」和下面的清单逐条试；Mac 侧有文字模式 CLI（`rex-voiced chat`）可不用手机验证工具闭环，`rex-voiced serve -echo` 可不花语音供应商的钱验证手机音频来回。
 
-真机验收清单（草稿，2026-11-01，待主会话核）：
+真机验收清单（草稿，2026-11-01，待主会话核）。21、25、27、32 写的是 0.3.7 之前四 / 五家供应商的界面，0.3.7 起只剩千问、Grok，按 33 验：
 
 1. 配对：Mac 上 `rex-voiced pair`，app 右上「配对」→ 首次弹相机权限 → 扫码后回主屏，提示「配对成功，正在连接」，几秒内状态变「待机」。扫一个别的二维码：不跳回、不变；杀掉 app 再开，不用再扫，直接「连接中…」→「待机」。
 2. 通话：按「开始通话」→ 首次弹麦克风权限 → 状态「接通中」→「在听」，形象换成听的表情；说一句话，状态依次「在想」「在说」、表情跟着换，听到回答，形象下方的转录卡片出现自己的话和助手的话（各最近一句）。
@@ -52,7 +52,7 @@ iPhone app 跟实时语音模型（千问 / Grok；OpenAI、Gemini、MOSS 2026-1
 16. 卡住提醒（通话中）：通话时让另一个 Claude 弹一个问题 → 5–10 秒内助手主动说「X 的 Claude 卡住了，问…」。
 17. 卡住提醒（锁屏）：不在通话、手机锁屏，让一个 Claude 弹问题 → 手机收到推送「X 的 Claude 在等你」；同一窗格 10 分钟内不再推。
 18. 图片与链接：说「把那张截图发我」→ 转录卡片下出现缩略图，点开可缩放；说「把汇报页链接发我」→ 出现可点链接，点开进 Safari。
-19. 语音授权部署：对某个 Claude 窗格说「部署 geo 生产」→ 助手逐字复述、你说「对」→ 那句进了那个窗格，Claude 把它当成用户明说的部署来回应（不真部署，只看 Claude 的回应；2026-11-08 起没有 prod-guard 钩子）。
+19. 语音授权部署：对某个 Claude 窗格说「部署 geo 生产」→ 助手逐字复述、你说「对」→ 那句进了那个窗格，Claude 把它当成用户明说的部署来回应（不真部署，只看 Claude 的回应）。
 20. 挂断：说「挂了」→ 助手整句道别说完才挂，没有被截断。
 21. Duo 外屏竖栏（0.3.1）：合上时右侧状态图标下面空一大段、竖栏贴底：四家 logo 竖排 + 配对 / 设置；来电 / 录音指示条出现时不盖住栏顶；点 logo 切供应商、通话中点了抖一下不切；展开后竖栏靠右、左边两列。
 22. 称呼（0.3.1）：设置页「基本」卡填称呼 → 试听和通话里助手用这个称呼；清空 → 退回 Mac 配置里的名字。
@@ -72,3 +72,4 @@ iPhone app 跟实时语音模型（千问 / Grok；OpenAI、Gemini、MOSS 2026-1
 ## 哪些文档不能信
 
 - `docs/plan-2026-11-01.md` 是立项方案快照，做的过程中以代码和本文件为准；里面标「待 coder 核实」的都是没验证的。
+- `README.md`、`docs/getting-started.md` 还按 0.3.7 之前的 OpenAI / 五家供应商写，供应商以本文件和代码为准。
