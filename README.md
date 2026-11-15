@@ -9,7 +9,9 @@ Mac 上跑的是后台服务 `rex-voiced`。手机和 Mac 之间经一台中继�
 - macOS 14 或更新，Apple 芯片或 Intel 都行
 - 装好 Rex，并且打开过一次（`rex-voiced` 要用它的 `rex` 命令）
 - Claude Code（`claude`），在 Rex 的窗格里跑
-- 一个 OpenAI API key，账户要能用 Realtime 模型（默认 `gpt-realtime-2.1`），按用量付费
+- 一个实时语音模型的 API key，两家选一，按用量付费：
+  - 通义千问：阿里云百炼国际站（新加坡）的 key（默认模型 `qwen-audio-3.1-realtime-plus`）；北京站的 key 连不上
+  - Grok：xAI 的 key（模型 `grok-voice-3.0`）
 - 一台 iPhone，装 RexVoice app（TestFlight 内测，找项目维护者要邀请）
 
 ## 安装（四步）
@@ -30,9 +32,11 @@ Mac 上跑的是后台服务 `rex-voiced`。手机和 Mac 之间经一台中继�
    rex-voiced setup
    ```
 
-   先粘贴 OpenAI key（输入时不显示，正常），再输入希望助手怎么称呼你（直接回车用系统里的名字）。key 存进 macOS 钥匙串，不写进任何文件。
+   先粘贴千问的 key（输入时不显示，正常），再输入希望助手怎么称呼你（直接回车用系统里的名字）。key 存进 macOS 钥匙串，不写进任何文件。存 Grok 的 key 用 `rex-voiced setup -provider grok`。
 
-   key 也可以直接回车不填：在手机 app 的设置里选供应商、填那家的 key，每次通话随「通话」一起发给 Mac，Mac 只放内存、用完即丢。Mac 钥匙串里的 key 只在手机没带 key 时兜底；要存别家的兜底 key，运行 `rex-voiced setup -provider qwen`（或 `doubao`），钥匙串账户名就是供应商名。
+   key 也可以直接回车不填：在手机 app 的设置里选供应商、填那家的 key，每次通话随「通话」一起发给 Mac，Mac 只放内存、用完即丢。Mac 钥匙串里的 key 只在手机没带 key 时兜底，钥匙串账户名就是供应商名（`qwen` / `grok`）。环境变量 `DASHSCOPE_API_KEY`（千问）/ `XAI_API_KEY`（Grok）有值时优先于钥匙串（后台服务读不到环境变量，只用钥匙串）。
+
+   Mac 上存了千问的 key，问「某个 Claude 做到哪了」时助手会先用千问的小模型把 Claude 的回复压成两句再说；没存就直接截原文，照样能答。
 
 3. **配对手机**：
 
@@ -65,9 +69,9 @@ Mac 上跑的是后台服务 `rex-voiced`。手机和 Mac 之间经一台中继�
 
 ## 安全
 
-- **OpenAI key 只在你的 Mac 上**，存在钥匙串里（服务名 `rex-voice`，账户 `openai`）。手机和中继都拿不到。
+- **中继看不到 key**：手机里填的 key 存在手机钥匙串，每次通话加密发给你的 Mac；Mac 兜底的 key 存在 Mac 钥匙串（服务名 `rex-voice`，账户 `qwen` / `grok`）。
 - **端到端加密**：手机和 Mac 配对时交换密钥，之后所有声音和文字都在两端加解密，中继服务器只看到乱码。
-- 你的声音和窗格里的内容会发给 OpenAI 做语音识别和回答，这一点和直接用 ChatGPT 一样。
+- 你的声音和窗格里的内容会发给你选的那家（阿里云百炼或 xAI）做语音识别和回答。
 - **禁发词**：发往窗格的文字里只要有「生产、部署、上线、发布、回滚、迁移、deploy、rm -rf、git push、sudo」，一律拒发，让你回 Mac 手打。想多加几个词，写进配置文件的 `forbid_extra`（见下）。
 - 每次发出和被拒的指令都记在 `~/Library/Logs/rex-voice/audit.log`。
 
@@ -78,9 +82,9 @@ Mac 上跑的是后台服务 `rex-voiced`。手机和 Mac 之间经一台中继�
 ```json
 {
   "name": "小王",
-  "provider": "openai",
-  "model": "gpt-realtime-2.1",
-  "voice": "marin",
+  "provider": "qwen",
+  "model": "qwen-audio-3.1-realtime-plus",
+  "voice": "longanqian",
   "relay": "wss://r.maruiao.top/_voice/ws",
   "project_aliases": { "shop": "网店后台，Next.js" },
   "forbid_extra": ["drop table"]
@@ -88,8 +92,8 @@ Mac 上跑的是后台服务 `rex-voiced`。手机和 Mac 之间经一台中继�
 ```
 
 - `name`：助手怎么称呼你。
-- `provider`：默认的实时语音供应商，`qwen`（默认）或 `grok`（OpenAI / Gemini / MOSS 2026-11-03 撤下了）。手机在设置里选了别家时，以手机为准。
-- `model` / `voice`：这家供应商的模型和音色，不写用该家默认（千问是 `qwen-audio-3.1-realtime-plus` / `longanqian`）；手机选了别家时这两项不用。
+- `provider`：默认的实时语音供应商，`qwen`（默认）或 `grok`。手机在设置里选了别家时，以手机为准。
+- `model` / `voice`：这家供应商的模型和音色，不写用该家默认（千问是 `qwen-audio-3.1-realtime-plus` / `longanqian`，Grok 是 `grok-voice-3.0` / `Ara`）；手机选了别家时这两项不用。
 - `project_aliases`：给项目名加一句说明，助手听你说项目时更容易对上号。正在跑的 Claude 目录名和 Rex 会话名它每次通话会自己读，不用写。
 - `forbid_extra`：在内置禁发词之外再禁的词，不分大小写。
 
@@ -110,15 +114,16 @@ Mac 上跑的是后台服务 `rex-voiced`。手机和 Mac 之间经一台中继�
 
 ```sh
 rex-voiced uninstall                                     # 停掉并删除后台服务
-security delete-generic-password -s rex-voice -a openai  # 删掉钥匙串里的 key
+security delete-generic-password -s rex-voice -a qwen    # 删掉钥匙串里千问的 key（没存会报找不到，不要紧）
+security delete-generic-password -s rex-voice -a grok    # 删掉钥匙串里 Grok 的 key
 rm -rf ~/Library/Application\ Support/rex-voice ~/Library/Logs/rex-voice ~/.local/bin/rex-voiced
 ```
 
 ## 常见问题
 
-**打不通 / app 一直显示连接中？** 看日志 `~/Library/Logs/rex-voice/rex-voiced.log`。正常启动会有 `openai key: keychain` 和 `connected relay` 两行。查服务在不在跑：`launchctl print gui/$(id -u)/com.maruiao.rex-voiced | grep state`。
+**打不通 / app 一直显示连接中？** 看日志 `~/Library/Logs/rex-voice/rex-voiced.log`。正常启动会有 `connected relay` 一行；Mac 上存了兜底 key 时还有 `qwen key: keychain`（或 `grok key: …`）。查服务在不在跑：`launchctl print gui/$(id -u)/com.maruiao.rex-voiced | grep state`。
 
-**日志里说「没有 OpenAI key」？** 重新运行 `rex-voiced setup`。
+**日志里说 `no fallback key on this Mac`？** Mac 上没存这家的 key：手机设置里填了 key 就不用管；要 Mac 兜底就运行 `rex-voiced setup -provider qwen`（或 `grok`）。
 
 **日志里说「还没配对」，或者换了手机？** 运行 `rex-voiced pair -force` 重新扫码（旧手机随即失效），再 `rex-voiced install`。
 
@@ -126,9 +131,9 @@ rm -rf ~/Library/Application\ Support/rex-voice ~/Library/Logs/rex-voice ~/.loca
 
 **升级？** 照安装第 1 步装新版本，再运行一次 `rex-voiced install`。key、配置和配对都保留。
 
-**花多少钱？** 每轮回答的用量记在 `~/Library/Logs/rex-voice/usage.log`（含估算美元）。
+**花多少钱？** 通话中 app 横幅显示本次估算费用，设置页「费用」卡按天汇总；每轮回答的用量记在 `~/Library/Logs/rex-voice/usage.log`（含估算美元），每通电话一行记在 `calls.log`。
 
-**不用手机先试试？** `rex-voiced chat` 是文字版，打字问它同样的问题。
+**不用手机先试试？** `rex-voiced chat` 是文字版，打字问它同样的问题（要 Mac 上存了 key；换家用 `-provider grok`）。
 
 ## 署名
 

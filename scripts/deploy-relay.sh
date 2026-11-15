@@ -1,5 +1,10 @@
 #!/usr/bin/env bash
 # 要用户明文授权「部署 rex-voice 中继」才能跑。nginx 片段不在本脚本里，改 nginx 由主会话手动做、先备份。
+# 在 Claude Code 里要套 rex-job 跑（开在 Rex 标签页，关掉 Claude 窗口也不停）；手动跑、CI 里跑不受影响。
+if [ -n "${CLAUDECODE:-}" ] && [ -z "${REX_JOB:-}" ]; then
+  echo "在 Claude Code 里部署要套 rex-job：rex-job run <名> <日志> '<命令>'" >&2
+  exit 2
+fi
 set -euo pipefail
 
 # APNs 推送配置（本脚本不碰，首次在 ccs-maruiao 上手动放，root 所有、0600）：

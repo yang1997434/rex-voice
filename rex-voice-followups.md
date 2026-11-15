@@ -38,7 +38,7 @@
 ## 接着从哪做（2026-11-02 凌晨收口）
 
 - 状态：main 2979ef9；TestFlight 0.2.1（build 202611020816）装在用户 iPhone Duo 上，配对、试听、Duo 两列、四家通话都真机过了；Mac 服务 `~/.local/bin/rex-voiced` 是 main 的开发构建、launchd 在跑；中继生产版本仍是 2026-11-01 部署的那个（本批没改中继）。
-- 下一步（用户 2026-11-02 定）：**功能和语音对话实测**——按 CLAUDE.md「真机验收清单」1–13 条逐条过，重点是真实用法：读 Rex 窗格 / Claude 进展、往会话发指令、语音挂断、打断、锁屏 10 分钟、蓝牙、静音挂断、Mac 离线恢复、网络切换。每条记结果进 docs/releases.md「真机反馈」，问题回派 coder。
+- 下一步（用户 2026-11-02 定）：**功能和语音对话实测**——按 docs/acceptance.md 清单 1–13 条逐条过，重点是真实用法：读 Rex 窗格 / Claude 进展、往会话发指令、语音挂断、打断、锁屏 10 分钟、蓝牙、静音挂断、Mac 离线恢复、网络切换。每条记结果进 docs/releases.md「真机反馈」，问题回派 coder。
 - 候选：Grok 试听真跑一次；局域网直连（等点头）；Gemini 默认排序看用户反馈；配对页横屏 1pt 间距。
 - 未答：`secret-add LOGIN_KEYCHAIN_PASSWORD`；report-publish 的 rsync 修法；Duo 内屏模拟器截图要辅助功能权限（真机已验，可不做）。
 
@@ -47,7 +47,7 @@
 - [已做] APNs key 复用 Claude Terminal 那把（团队级，flow-cred `APNS_KEY_ID / APNS_TEAM_ID / APNS_KEY_PATH`）。
 - [已做 11-02] 中继部署（用户授权「部署 rex-voice 中继」）：新二进制 + unit + relay.env + AuthKey.p8 + LoadCredential drop-in；journal `apns push enabled`，用临时 Claude 弹 AskUserQuestion 真推了一条，中继 `push ok`（Apple 已收）。步骤写进 CLAUDE.md「部署」。
 - [已做 11-02] reviewer 二审：P1 Claude 退出后窗格仍标 claude-code 会放行（加 owner.pid 存活判断）、P2 close_pane 查状态出错当可关（改拒）、P2 send_keys 对 shell 窗格能按 enter（非 Claude 窗格只许 ctrl+c / escape）、P2 拨号中卡住会多推一条（改跳过）、P3 `/data/claude/geo` 这种经符号链接的路径被拒（按真实路径比）、P3 show_file 相对路径（改拒）。其余处置见 `REVIEW.md`。
-- [ ] 真机验收 CLAUDE.md 清单 14–20，结果记 `docs/releases.md`「真机反馈」；Grok / Gemini 的挂断延后只测过 OpenAI 假服务端。
+- [ ] 真机验收 docs/acceptance.md 清单 14–20，结果记 `docs/releases.md`「真机反馈」；Grok / Gemini 的挂断延后只测过 OpenAI 假服务端。
 - [已做 11-02] `internal/relay` 的 `TestSlowPeerOnlyClosesPeer` 偶发红：根因是中继先把新连接登记进 map 再发对端通知，对端转发的帧能抢在通知前面；改成先发通知再登记、对端是新来的才补发，40 次全绿。
 - [ ] 卡住提醒的两个边角：模型正在说话时 SendText 可能撞 `conversation_already_has_active_response`（没排队）；Mac 没连上中继时 notify 丢掉但仍占 10 分钟配额、不补发。真机碰到再修。
 - [ ] Workspace 目录写死 `~/data/claude`，没接 config.json；要配置时在 internal/config 加字段、cmd 透传。
@@ -61,7 +61,7 @@
 - [已做] 复述规则改成只对 Claude 窗格和敏感词复述，shell 普通命令直接发。
 - [已做] 工具返回去噪（list_panes 不带命令原文；read_claude 只给结论，verbose 才给原文）；call.start / voice.preview 可带称呼；Mac config name 改 LeBron。
 - [已做] iOS 0.3.1：H 版右侧安全区竖栏定稿（设计稿 F / G / H 见 docs/design-specs/ios-v3-sidebar/，挑选页 /_r/94a219555e3b57acd113652e290bfa6e/）；称呼设置；掉线误报；音色锁定；形象卡最小高度。
-- [ ] 真机验收 CLAUDE.md 清单 21–24；竖栏顶写死在屏高 45%，来电 / 录音指示条会不会盖到要真机看。
+- [ ] 真机验收 docs/acceptance.md 清单 22–24（21 已删）；竖栏顶写死在屏高 45%，来电 / 录音指示条会不会盖到要真机看。
 - [ ] 供应商 logo 现在是自绘占位（品牌色圆底 + 白字形）；用户给官方素材后换 ProviderLogo.glyph。
 - [ ] read_claude 去噪的听感（「代码」「某文件」「链接」替换词）要用户真机用几天再调。
 - [ ] 测试会话 voicetest-sess（窗格 voicetest）还开着，给语音测试用；不用了 `rex session kill`。
@@ -72,7 +72,7 @@
 - [已定] 第四轮定 J（2026-11-02 用户定），K 不做、环境卡协议消息不做。
 - [已做] 0.3.2（build 202611021233，commit 211109b）：J 定稿、轮盘收小（扇形转到 105/150/195°、半径 60、磨砂圆只包三家）+ 勾徽章 + 家名、官方 logo（lobehub icons-static-svg，MIT）。J 通话右上黑点查明是模拟器逐帧动画自带，不是 app 画的（J/K worktree `agent-aac6c836a82f56a74` 未合）；轮盘展开时磨砂圆底右边出屏、K 轮盘盖住环境卡；J duo 通话右上黑点来源待查；本仓 E2E 清单补轮盘一条。
 - 测试记录：四家同一套四轮语音测试（开标签 → 切模型 → 看模型 → 关掉挂断，合成语音）结果见 vault 待补；Grok 的 ASR 把第一句中文听成「Set voice to」。
-- [ ] 真机验收 CLAUDE.md 清单 25–26（轮盘、J 版换挡）；没核实：滑选时勾跟着走、VoiceOver 是否把家名读两遍、触感。
+- [ ] 真机验收 docs/acceptance.md 清单 26（轮盘、J 版换挡；25 已删）；没核实：滑选时勾跟着走、VoiceOver 是否把家名读两遍、触感。
 - [已做 0.3.3] 推送里直接回答 Claude 的提问——Mac 把 blocked 窗格的编号选项塞进推送，手机通知按钮「选 1/2/3」「取消」「输入回复」+ app 内一张提问卡（真实选项按钮 + 输入框），不用打电话；协议加手机 → Mac 的 `answer` ctl（block + keys 或 text），Mac 复用 send_keys / send_to_pane 闸门。纯文字提问只能走输入回复。
 - [已做] 0.3.3（build 202611021320，commit 4fe5f40）：轮盘第二版（圆弧拨盘、跟手转、松手即选）；竖栏按右安全区居中再左移 6pt（外屏实测）、内屏 J 版；推送里直接回答（ask / ask_done / answer，通知动作 + AskCard）；中继邀请码（RELAY_INVITES）。Mac 服务已重装、config.json 已带邀请码、新二维码在 Rex 标签页「配对二维码 0.3.3」。
 - [已做 2026-11-02] 中继部署（用户明文授权）：新二进制 + relay.env `RELAY_INVITES`，journal `invites required (1 codes)`；手机已重扫。
@@ -91,7 +91,7 @@
 - 模思智能 11-02 发布的全双工实时语音，闭源、只有云 API（`wss://api.mosi.cn/v1/realtime?model=moss-live-1.0`），限时免费。协议和 `voice.Session` 接口能对上（16k 上行 / 48k 下行 PCM、`mic_state`、`response.interrupted`、播放回执），但 API 没有开发者 tools、没有文字输入事件，所以接进来只能「听和聊」，不能操作 Rex。
 - 用户 11-02 定先不接；11-03 推翻、定直接上；同日探出它其实有工具调用。文档：https://platform.moss.cn/docs/reference/moss-live
 - [已做] 0.3.6（Mac bcffa81 / iOS 0d89fa9）：`internal/voice/moss` 第五家（协议 4.5：事件名字段 `action`、chunk 分片帧、回执流控、关键词挂断、开场快照进 instructions）；iOS 枚举 / 轮盘四槽 / `logo-moss`（照官方位图描的线稿）/ MOSS 不显示音色卡和试听；Qwen 默认只连国际站（用户 11-03 定；之前「记住端点」的做法撤了，北京 key 用 `Extra.region = cn`）。真 key manual 测试三连过，说完 → 开口 0.75 秒。
-- [ ] 真机验 E2E 32；轮盘弧变 120° 后展开时会盖住「开始通话」右上角（通话中不展开，不影响操作），用户看截图定要不要收弧。
+- [作废 11-15：32 条已删，按 33 验] 真机验 E2E 32；轮盘弧变 120° 后展开时会盖住「开始通话」右上角（通话中不展开，不影响操作），用户看截图定要不要收弧。
 - [已做] 工具：11-03 探出 MOSS 其实收 `session.tools`、发 `response.function_call_arguments.done`、收 `conversation.item.create function_call_output`（不发 `response.create`），文档没写；接上后开场快照 / BuildChat / 关键词挂断都删了。**但它收了结果不自己接着答**，要用户再问一句才用（六种推法都试过，协议 4.5）；仍没有文字输入（试听、口播提醒做不了）。用户 11-03 定：留着、接受多问一句，不藏。下一步看模思什么时候把回路补上（`response.create` 不再拒，或开文字输入），到时去掉「再问一句」。manual 第二次跑有一轮在第 31 个 chunk 后服务端停发（没复现），再遇到就把 `moss: send` / `moss: audio` 日志整段存下来发给模思。
 - [已做] 第一句延迟（用户 11-03 反馈）：Qwen 的根因是先连北京、等拒绝（实测 4.5 秒）才连新加坡，改成默认只连国际站；连上后说完到开口 0.2 秒。OpenAI 拨号 1.3 秒、说完到开口 0.4 秒，Mac 转发不缓冲、手机收到即播；「偶尔慢」还没抓到样本，再遇到记下时间我查 debug 日志。
 - [已做] 0.3.5（build 202611030931，commit 4ecff6f）：设置页「Claude 等我时推送提醒」开关（ctl `prefs{push}`，Mac 只放内存、手机每次连上重发）；Mac 上作答打字时不再每 5 秒重推（ParseBox 把输入框那行整行丢掉，根因见 docs/protocol.md）。本机 rex-voiced 已重装 0.3.5-dev。
@@ -114,3 +114,6 @@
 - [ ] 真机验 E2E 34（横幅金额、费用卡、两句结论）。
 - [ ] 工具描述压缩后模型会不会用错 read_pane / read_claude：文字模式五问都选对了，真机多用几天再看。
 - [ ] 轮换阈值 `rotateInput = 6000` 是拍的，看真机通话 usage.log 再调。
+
+## 2026-11-15 规则审核带出
+- [ ] docs/acceptance.md 第 13 条「展开后主屏两列」可能早就和 0.3.3 以后的 J 版内屏对不上（被删的 27 条写过内屏是 J 版），要看 iOS 代码或真机确认后改。

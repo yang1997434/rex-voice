@@ -31,6 +31,6 @@ if launchctl print "gui/$(id -u)/com.maruiao.rex-voiced" >/dev/null 2>&1; then
 fi
 echo
 echo "下一步："
-echo "  1. $cmd setup     填 OpenAI key 和称呼"
+echo "  1. $cmd setup     填千问 key（可留空，在手机里填）和称呼"
 echo "  2. $cmd pair      用 RexVoice app 扫二维码"
 echo "  3. $cmd install   装成登录后自动运行的后台服务"

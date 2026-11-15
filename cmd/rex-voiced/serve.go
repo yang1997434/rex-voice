@@ -63,7 +63,7 @@ func serve(args []string) int {
 		if _, src, err := config.ProviderKey(os.Getenv, config.ProviderKeychain(c.Provider), c.Provider); err != nil {
 			log.Warn("no fallback key on this Mac, calls need the phone's key", "provider", c.Provider, "err", err)
 		} else {
-			log.Info(c.Provider + " key: " + src) // README 常见问题 points at "openai key: keychain"
+			log.Info(c.Provider + " key: " + src) // README 常见问题 points at "qwen key: keychain"
 		}
 	}
 
