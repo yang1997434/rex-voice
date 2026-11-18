@@ -1,6 +1,6 @@
 # rex-voice — 手机实时语音遥控 Mac
 
-iPhone app 跟实时语音模型（千问 / Grok；OpenAI、Gemini、MOSS 2026-11-03 用户撤下，包留在 `internal/voice/` 没注册）打电话，它自己读这台 Mac 上 Rex 各窗格和 Claude 的进展、往会话里发指令、听到「挂断吧」就挂。2026-11-01 立项，用户拍板：原生 iOS app + TestFlight、扫码配对、先只管 Rex、以后扩到整台 Mac。方案全文见 `docs/plan-2026-11-01.md`，协议见 `docs/protocol.md`，续做见 `rex-voice-followups.md`。立项前的一次性实验在 `~/data/claude/voice-probe/`（Node，不进仓），`tools.mjs` 是工具行为的移植依据。
+iPhone app 跟实时语音模型（千问 / Grok；OpenAI、Gemini、MOSS 2026-11-03 用户撤下，包留在 `internal/voice/` 没注册）打电话，它自己读这台 Mac 上 Rex 各窗格和 Claude 的进展、往会话里发指令、听到「挂断吧」就挂。2026-11-01 立项，用户拍板：原生 iOS app + TestFlight、扫码配对、先只管 Rex、以后扩到整台 Mac。方案全文见 `docs/plan-2026-11-01.md`，协议见 `docs/protocol.md`，续做见 `rex-voice-followups.md`。立项前的一次性实验在 `~/data/archive/voice-probe-20261118/`（Node，不进仓，2026-11-18 从 `~/data/claude/voice-probe/` 归档），`tools.mjs` 是工具行为的移植依据。
 
 ## 三个部件
 

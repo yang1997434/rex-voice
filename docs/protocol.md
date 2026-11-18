@@ -109,7 +109,7 @@ Mac 侧把提供方抽成一个接口 `internal/voice`（`voice.go`）：`voice.
 - 真 key 实测（11-03，`go test -tags manual ./internal/voice/moss/`）：说完 → 第一段音频 0.75 秒；三次连跑都过，第二次有一轮在第 31 个 chunk 后服务端不再发、30 秒没等到后文（没复现，原因不明）。
 
 
-## 5. 工具（移植自 `~/data/claude/voice-probe/tools.mjs`，已在实验里验证）
+## 5. 工具（移植自 `~/data/archive/voice-probe-20261118/tools.mjs`，已在实验里验证）
 
 | 工具 | 参数 | 返回 | 实现要点 |
 |---|---|---|---|
