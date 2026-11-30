@@ -10,7 +10,7 @@ iPhone app 跟实时语音模型（千问 / Grok；OpenAI、Gemini、MOSS 2026-1
 | `rex-voice-relay` 中继 | `cmd/rex-voice-relay` | ccs-maruiao（`r.maruiao.top` 那台），nginx `r.maruiao.top/_voice/` 后面 | systemd |
 | iOS app | `ios/RexVoice` | iPhone，TestFlight 分发 | — |
 
-音频走 Mac：手机 ⇄ 中继 ⇄ Mac ⇄ 语音供应商。key 平时由手机随 `call.start` 发来；Mac 兜底 key 在钥匙串（`rex-voiced setup -provider qwen|grok` 写入，服务 `rex-voice` 账户是供应商名），env `DASHSCOPE_API_KEY` / `XAI_API_KEY` 优先，开发时用 `DASHSCOPE_API_KEY=$(flow-cred QWEN_API_KEY_2)`（国际站的 key；`QWEN_API_KEY` 是北京的）。手机和 Mac 之间端到端加密，中继只转发。
+音频走 Mac：手机 ⇄ 中继 ⇄ Mac ⇄ 语音供应商。key 平时由手机随 `call.start` 发来；Mac 兜底 key 在钥匙串（`rex-voiced setup -provider qwen|grok` 写入，服务 `rex-voice` 账户是供应商名），env `DASHSCOPE_API_KEY` / `XAI_API_KEY` 优先，开发时用 `DASHSCOPE_API_KEY=$(flow-cred QWEN_ALT_API_KEY)`（国际站的 key；`QWEN_API_KEY` 是北京的）。手机和 Mac 之间端到端加密，中继只转发。
 
 ## 规矩
 
